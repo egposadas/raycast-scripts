@@ -12,24 +12,27 @@ Scripts to enhance productivity and automate common tasks. Calendar scripts are 
 
 ### 📅 get-my-schedule.sh
 
-Copies the full day's schedule to clipboard as a Markdown list, ready to paste into Reflect.
+Copies the day's schedule to clipboard as a plain Markdown list. Paste it on the empty `-` bullet under `- ## Timebox` in your Reflect daily template and the events nest there.
 
 - **Mode**: Silent
 - **Arguments**:
-  - Date (optional) — e.g. `today+3`, `2026-05-14`. Defaults to today.
+  - Date (optional): e.g. `today+3`, `2026-05-14`. Defaults to today.
+  - Scope (optional dropdown): `Whole day` (default) or `Rest of day` (today only; drops meetings that already ended).
 - **Features**:
-  - All-day events shown at the top with 🌐 prefix
-  - Timed events with location shown inline _(Room 3.01)_
-  - Configurable event exclusion (default: "Lunch") via `EXCLUDE_EVENTS` in `_calendar_helpers.sh`
-  - Event count in success message
-  - Emoji-safe output (no garbling in Raycast v2)
+  - ☀️ all-day events (holidays, OOO) at the top
+  - 📅 meetings; ⚠️ replaces 📅 when a meeting overlaps another
+  - 🟢 free gaps within working hours, in time order; excluded events (e.g. Lunch) count as busy
+  - Success message shows event count, overlaps and total free time
+- **Config** (in `_calendar_helpers.sh`): `EXCLUDE_EVENTS`, `WORK_START` / `WORK_END` (default 09:00–18:00), `MIN_FREE_MINUTES` (default 30)
 
 **Example clipboard output:**
 ```
-- **🌐 All Day: Company Holiday**
-- **09:00 - 09:25: 🛡️ DnA ArGo Sync**
-- **09:45 - 10:00: 🗓️ DnA PE - Daily** _(Room 3.01)_
-- **10:00 - 10:25: Weekly BU 1:1**
+- ☀️ All Day: Alex OOO
+- 🟢 09:00 - 09:45: Free (45m)
+- 📅 09:45 - 10:00: Team Daily
+- ⚠️ 13:30 - 14:05: Project Stand-up
+- ⚠️ 14:00 - 15:00: Roadmap Alignment
+- 🟢 15:25 - 18:00: Free (2h35)
 ```
 
 ### 👥 get-meeting.sh

@@ -10,6 +10,12 @@ export LANG=en_US.UTF-8
 # Pipe-separated list of event titles to exclude (case-insensitive)
 EXCLUDE_EVENTS="Lunch"
 
+# Working hours used to compute free gaps in get-my-schedule.sh
+WORK_START="09:00"
+WORK_END="18:00"
+# Only gaps at least this long (minutes) are listed as free time
+MIN_FREE_MINUTES=30
+
 # Marker used by -nnr to replace newlines in notes during parsing.
 # After extraction, restore_newlines converts it back to real line breaks.
 NL_MARKER="{{NL}}"
@@ -156,20 +162,40 @@ schedule_day_label() {
   fi
 }
 
-# --- Is current time inside HH:MM - HH:MM? ---
-# Usage: is_happening_now "09:00 - 09:30"
-is_happening_now() {
+# --- Convert "HH:MM - HH:MM" to "start_mins end_mins" ---
+# Events ending at or before their start (past midnight) end at 24:00.
+range_to_minutes() {
   local range="$1"
-  local start_h start_m end_h end_m now_mins start_mins end_mins
-  if [[ ! "$range" =~ ^([0-9]{2}):([0-9]{2})\ -\ ([0-9]{2}):([0-9]{2}) ]]; then
-    return 1
+  [[ "$range" =~ ^([0-9]{2}):([0-9]{2})\ -\ ([0-9]{2}):([0-9]{2}) ]] || { echo "0 0"; return 1; }
+  local s=$((10#${BASH_REMATCH[1]} * 60 + 10#${BASH_REMATCH[2]}))
+  local e=$((10#${BASH_REMATCH[3]} * 60 + 10#${BASH_REMATCH[4]}))
+  [[ $e -le $s ]] && e=1440
+  echo "$s $e"
+}
+
+# --- Smaller of two integers ---
+min() { [[ $1 -lt $2 ]] && echo "$1" || echo "$2"; }
+
+# --- Minutes → "HH:MM" ---
+minutes_to_hhmm() { printf '%02d:%02d' $(($1 / 60)) $(($1 % 60)); }
+
+# --- Minutes → "1h30" / "45m" ---
+format_duration() {
+  local m=$1
+  if [[ $m -ge 60 ]]; then
+    if [[ $((m % 60)) -eq 0 ]]; then printf '%dh' $((m / 60)); else printf '%dh%02d' $((m / 60)) $((m % 60)); fi
+  else
+    printf '%dm' "$m"
   fi
-  start_h="${BASH_REMATCH[1]}"
-  start_m="${BASH_REMATCH[2]}"
-  end_h="${BASH_REMATCH[3]}"
-  end_m="${BASH_REMATCH[4]}"
-  now_mins=$((10#$(date +%H) * 60 + 10#$(date +%M)))
-  start_mins=$((10#$start_h * 60 + 10#$start_m))
-  end_mins=$((10#$end_h * 60 + 10#$end_m))
-  [[ $now_mins -ge $start_mins && $now_mins -lt $end_mins ]]
+}
+
+# --- Free gap list entry ---
+# Usage: free_gap_entry from_mins to_mins work_end_mins
+# Prints "- 🟢 HH:MM - HH:MM: Free (1h30)" if the gap (capped at work end) is >= MIN_FREE_MINUTES.
+free_gap_entry() {
+  local from=$1 to=$2 cap=$3
+  [[ $to -gt $cap ]] && to=$cap
+  local len=$((to - from))
+  [[ $len -lt ${MIN_FREE_MINUTES:-30} ]] && return 0
+  printf -- '- 🟢 %s - %s: Free (%s)' "$(minutes_to_hhmm "$from")" "$(minutes_to_hhmm "$to")" "$(format_duration "$len")"
 }
