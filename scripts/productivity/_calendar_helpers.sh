@@ -2,7 +2,9 @@
 # Shared helpers for Raycast calendar scripts
 # This file is sourced by the productivity scripts — NOT a standalone Raycast command.
 
-# --- Locale ---
+# --- PATH & Locale ---
+# Raycast Script Commands run with a minimal PATH that omits Homebrew.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 export LC_ALL=en_US.UTF-8
 export LANG=en_US.UTF-8
 
